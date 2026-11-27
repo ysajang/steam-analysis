@@ -20,9 +20,13 @@ GAMES_JSON = os.path.join(ROOT, "data", "games.json")
 SNAP_DIR = os.path.join(ROOT, "data", "snapshots")
 
 
-def current_quarter():
-    now = datetime.now(timezone.utc)
-    return f"{now.year}-Q{(now.month - 1) // 3 + 1}"
+def data_quarter(payload):
+    """분기 이름은 실행일이 아니라 데이터 수집일(collected_at) 기준."""
+    try:
+        dt = datetime.fromisoformat(payload["collected_at"])
+    except (KeyError, ValueError):
+        dt = datetime.now(timezone.utc)
+    return f"{dt.year}-Q{(dt.month - 1) // 3 + 1}"
 
 
 def summarize(games):
@@ -61,7 +65,7 @@ def main():
     with open(GAMES_JSON, "r", encoding="utf-8") as f:
         payload = json.load(f)
 
-    q = current_quarter()
+    q = data_quarter(payload)
     os.makedirs(SNAP_DIR, exist_ok=True)
     out = os.path.join(SNAP_DIR, f"{q}.json")
     if os.path.exists(out) and not args.force:

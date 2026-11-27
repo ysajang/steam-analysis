@@ -140,14 +140,16 @@ def collect(limit=None, skip_store=False):
             if detail:
                 entry["tags"] = detail.get("tags", {}) or {}
                 entry["genre"] = detail.get("genre", "") or ""
-            else:
-                entry["tags"] = {}
-                entry["genre"] = ""
+            # 실패 시 키를 남기지 않음 → 다음 실행에서 재시도
 
         # 3) Steam Store: 출시일 + type + is_free
         if not skip_store and "release_quarter" not in entry:
             store = fetch_json(STORE_DETAIL.format(appid=appid))
             time.sleep(STORE_INTERVAL)
+            if store is None:
+                # 네트워크 실패 → 캐시에 굳히지 않고 다음 실행에서 재시도
+                cache[appid] = entry
+                continue
             rel_date = None
             gtype = "game"
             is_free = base.get("price") == "0"
@@ -161,7 +163,7 @@ def collect(limit=None, skip_store=False):
             entry["type"] = gtype
             entry["is_free"] = is_free
 
-        entry["_complete"] = True if (skip_store or "release_quarter" in entry) else False
+        entry["_complete"] = "tags" in entry and (skip_store or "release_quarter" in entry)
         cache[appid] = entry
 
         # 즉시 굳히기(중단 대비) — 20개마다 디스크 flush

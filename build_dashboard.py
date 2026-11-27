@@ -17,6 +17,10 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 GAMES_JSON = os.path.join(ROOT, "data", "games.json")
 SNAP_DIR = os.path.join(ROOT, "data", "snapshots")
 WATCH_DATA = os.path.join(ROOT, "data", "watchlist_data.json")
+
+# 판매 추정 = 리뷰수 x (하한~상한). 출처마다 다름(20~40, 30~50 등) → 여기서만 조정
+REVIEW_MULT_LO = 30
+REVIEW_MULT_HI = 50
 OUT_HTML = os.path.join(ROOT, "dashboard.html")
 
 TEMPLATE = r"""<!DOCTYPE html>
@@ -218,6 +222,7 @@ tr:hover td{background:var(--panel-2)}
 const DATA = /*__GAMES__*/;
 const SNAPSHOTS = /*__SNAPSHOTS__*/;
 const WATCH = /*__WATCH__*/;
+const MULT_LO = /*__MULT_LO__*/, MULT_HI = /*__MULT_HI__*/;
 
 /* ---------- 유틸 ---------- */
 const fmt = n => n>=1e8 ? (n/1e8).toFixed(1)+'억' : n>=1e4 ? (n/1e4).toFixed(1)+'만' : n.toLocaleString();
@@ -427,13 +432,13 @@ function renderWatch(){
   const ents = (WATCH.entries||[]);
   if(!ents.length){ panel.style.display='none'; return; }
   document.getElementById('watch-sub').textContent =
-    `갱신 ${new Date(WATCH.updated_at).toLocaleString('ko-KR')} — 리뷰수 x30~50 = 판매량 대략 추정(업계 관례)`;
+    `갱신 ${new Date(WATCH.updated_at).toLocaleString('ko-KR')} — 리뷰수 x${MULT_LO}~${MULT_HI} = 판매량 대략 추정(업계 관례)`;
   const head = '<tr><th>게임</th><th>출시</th><th>가격</th><th>CCU(실시간)</th><th>리뷰</th><th>긍정률</th><th>판매 추정</th><th>리뷰 증가</th></tr>';
   const rows = ents.map(e=>{
     const tot = e.total_reviews||0, pos = e.positive||0;
     const rate = tot? pos/tot : 0;
     const rc = rate>=.85?'pos':rate>=.7?'mid':'low';
-    const est = tot? fmt(tot*30)+'~'+fmt(tot*50) : '-';
+    const est = tot? fmt(tot*MULT_LO)+'~'+fmt(tot*MULT_HI) : '-';
     // 이력 마지막 2개로 리뷰 증가량
     let delta = '-';
     const h = e.history||[];
@@ -492,7 +497,9 @@ def main():
 
     html = (TEMPLATE.replace("/*__GAMES__*/", games)
         .replace("/*__SNAPSHOTS__*/", json.dumps(snaps, ensure_ascii=False))
-        .replace("/*__WATCH__*/", json.dumps(watch, ensure_ascii=False)))
+        .replace("/*__WATCH__*/", json.dumps(watch, ensure_ascii=False))
+        .replace("/*__MULT_LO__*/", str(REVIEW_MULT_LO))
+        .replace("/*__MULT_HI__*/", str(REVIEW_MULT_HI)))
     with open(OUT_HTML, "w", encoding="utf-8") as f:
         f.write(html)
     print(f"생성 → {OUT_HTML} ({len(html)//1024}KB, 스냅샷 {len(snaps)}개 포함)")

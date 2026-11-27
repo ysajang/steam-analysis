@@ -11,6 +11,12 @@ snapshot.py          분기 스냅샷 축적 → data/snapshots/YYYY-Qn.json
 watch.py             워치리스트 조회 (Steam 공식 API, SteamSpy 사각지대 우회) → data/watchlist_data.json
 build_dashboard.py   위 데이터 전부 주입한 완전 독립 dashboard.html 생성
 data/watchlist.json  추적할 appid 목록 (수동 편집 가능)
+analysis/cohort.py   태그별 인디 성공률 비교 (상점 검색 전수, 출시 기간 고정, 공식 리뷰 수 기준)
+```
+
+```bash
+python analysis/cohort.py --start 2024-07 --end 2025-10   # 기본 12개 태그
+python analysis/cohort.py --tags "Puzzle,Horror,Indie" --start 2024-07 --end 2025-10
 ```
 
 ## 최초 셋업
